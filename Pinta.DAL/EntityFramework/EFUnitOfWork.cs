@@ -1,7 +1,9 @@
+namespace Pinta.DAL.EntityFramework;
 using Pinta.DAL.EntityFramework.Auth;
 using Pinta.DAL.EntityFramework.Security;
 using Pinta.DAL.EntityFramework.Social;
 using Pinta.DAL.EntityFramework.Posts;
+using Pinta.DAL.EntityFramework.FileSystem;
 
 using Pinta.DAL.interfaces;
 using Pinta.DAL.interfaces.Auth;
@@ -9,15 +11,11 @@ using Pinta.DAL.interfaces.Security;
 using Pinta.DAL.interfaces.Social;
 using Pinta.DAL.interfaces.Posts;
 using Pinta.DAL.interfaces.FileSystem;
-using Pinta.DAL.EntityFramework.FileSystem;
-
-namespace Pinta.DAL.EntityFramework;
 
 public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
 {
     private readonly PintaDbContext _context = context;
 
-    
     private IUserRepository? userRepository;
     public IUserRepository UserRepository
     {
@@ -30,7 +28,6 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
             return this.userRepository;
         }
     }
-
     private IBanRepository? banRepository;
     public IBanRepository BanRepository
     {
@@ -56,7 +53,7 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
             return this.reactionRepository;
         }
     }
-
+   
     private IFileRepository? fileRepository;
     public IFileRepository FileRepository
     {
@@ -82,7 +79,7 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
             return this.imageRepository;
         }
     }
-
+   
     private IPostRepository? postRepository;
     public IPostRepository PostRepository
     {
@@ -108,6 +105,42 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
             return this.followRepository;
         }
     }
+
+    private ICommentRepository? commentRepository;
+    public ICommentRepository CommentRepository
+    {
+        get
+        {
+            if(this.commentRepository is null)
+            {
+                this.commentRepository = new EFCommentRepository(_context);
+            }
+            return this.commentRepository;
+        }
+    }
+    
+    private IReactionTypeRepository? reactionTypeRepository;
+    public IReactionTypeRepository ReactionTypeRepository
+    {
+        get
+        {
+            if(this.reactionTypeRepository is null)
+            {
+                this.reactionTypeRepository = new EFReactionTypeRepository(_context);
+            }
+            return this.reactionTypeRepository;
+        }
+    }
+
+
+
+
+
+
+
+
+
+
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

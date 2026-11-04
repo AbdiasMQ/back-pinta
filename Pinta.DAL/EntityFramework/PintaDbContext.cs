@@ -3,6 +3,7 @@ using Pinta.Domain.Auth;
 using Pinta.Domain.Posts;
 using Pinta.Domain.Security;
 using Pinta.Domain.Social;
+using Pinta.Domain.FileSystem;
 
 
 namespace Pinta.DAL.EntityFramework;
@@ -28,5 +29,10 @@ public class PintaDbContext(DbContextOptions<PintaDbContext> options)
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<Pinta.Domain.FileSystem.File> Files => Set<Pinta.Domain.FileSystem.File>();
     public DbSet<Pinta.Domain.FileSystem.Image> Images => Set<Pinta.Domain.FileSystem.Image>();
+
+    public DbSet<Pinta.Domain.Posts.Comment> Comments => Set<Pinta.Domain.Posts.Comment>();
+
+    public DbSet<Pinta.Domain.Posts.ReactionType> ReactionTypes => Set<Pinta.Domain.Posts.ReactionType>();
+    
     
 }

@@ -24,6 +24,18 @@ var jwtAudience = configuration["Jwt:Audience"]
 
 var jwtExpirationMinutes = configuration.GetValue<int>("Jwt:ExpirationMinutes");
 
+
+// Agrege el cors 
+builder.Services.AddCors(option =>
+{
+    option.AddPolicy("Permititodo" , policy =>
+    {
+        policy.AllowAnyOrigin()
+               .AllowAnyMethod()
+               .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddControllers();
 
 builder.Services.AddDbContext<PintaDbContext>(options =>
@@ -104,6 +116,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors("Permititodo");
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

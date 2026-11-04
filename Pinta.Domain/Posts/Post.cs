@@ -15,6 +15,9 @@ public class Post
     private User user = null!;
     private int userId;
     private ICollection<Reaction> reactions = new List<Reaction>();
+
+    private Pinta.Domain.FileSystem.File? file;
+
     #endregion
 
     #region Public
@@ -67,6 +70,13 @@ public class Post
     {
         get { return reactions; }
         set { reactions = value; }
+
+    }
+
+    public  virtual Pinta.Domain.FileSystem.File? File
+    {
+        get { return file; }
+        set { file = value; }
     }
     #endregion
 

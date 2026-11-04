@@ -10,7 +10,7 @@ public class Reaction
     private User user = null!;
     private int postId;
     private int userId;
-    private ReactionType reactionType;
+    private ReactionType reactionType = null!;
     #endregion
 
     #region Public

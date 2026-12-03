@@ -8,5 +8,5 @@ public interface IPostRepository
     Task<bool> Create(Post post);
     Task<Post?> GetById(int id);
     void Delete(Post post);
-    Task<List<Post>> GetPosts(User user, int currentPage, int pageSize, string orderBy, string orderDirection, string search);
+    Task<(List<Domain.Posts.Post>, long)> GetPosts(User user, int? currentPage, int? pageSize, string? orderBy, string? orderDirection, string? search);
 }

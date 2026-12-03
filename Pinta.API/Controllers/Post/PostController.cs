@@ -137,7 +137,7 @@ public class PostsController : ControllerBase
 
 		User user = await this.dataBase.UserRepository.GetUserById(userId);
 
-		List<Post> posts = await this.dataBase.PostRepository.GetPosts(
+		(List<Domain.Posts.Post> posts, long count) = await this.dataBase.PostRepository.GetPosts(
 			user,
 			request.currentPage,
 			request.pageSize,
@@ -158,11 +158,18 @@ public class PostsController : ControllerBase
 			});
 		}
 
-		return Ok(new ResponseDTO<List<PostDTO>>()
+		return Ok(new ResponseDTO<ListResponse<List<PostDTO>>>()
 		{
 			code = (int)HttpStatusCode.OK,
 			message = "Post obtenidos correctamente",
-			payload = postDTOs,
+			payload = new ListResponse<List<PostDTO>>
+            {
+                //si tengo o no tengo 
+                totalcounts = count,
+                hasNextPage = request.currentPage * request.pageSize < count,
+                hasPreviousPage = request.currentPage > 1,
+                list = postDTOs
+            },
 			success = true
 		});
     }

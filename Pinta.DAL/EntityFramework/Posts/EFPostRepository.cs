@@ -29,14 +29,20 @@ public class EFPostRepository : IPostRepository
         dbContext.Posts.Remove(post);
     }
 
-    public async Task<List<Post>> GetPosts(
+    public async Task<(List<Domain.Posts.Post>, long)> GetPosts(
         User user, 
-        int currentPage, 
-        int pageSize, 
-        string orderBy, 
-        string orderDirection, 
+        int? currentPage, 
+        int? pageSize, 
+        string? orderBy, 
+        string? orderDirection, 
         string? search)
     {
+        currentPage = currentPage == null ? 1 : currentPage.Value;
+        pageSize = pageSize == null ? 12 : pageSize.Value;
+        orderBy = orderBy == null ? "CreatedAt" : orderBy;
+        orderDirection = orderDirection == null ? "DESC" : orderDirection;
+
+    
         //Listado de ids de gente que yo sigo.
         IQueryable<int> followedIds = dbContext.Follows
             .Where(f => f.UserFollowing != null && f.UserFollowing.Id == user.Id)
@@ -52,19 +58,22 @@ public class EFPostRepository : IPostRepository
         }
 
         AddOrder(ref orderBy, ref orderDirection, posts);
-
+        
+        long count = await posts.CountAsync();
         //Paginación
         posts = posts
-            .Skip((currentPage - 1) * pageSize)
-            .Take(pageSize);
+            .Skip((currentPage.Value - 1) * pageSize.Value)
+            .Take(pageSize.Value);
 
-        return await posts.ToListAsync();
+       
+
+        return (await posts.ToListAsync(), count);
     }
 
     private static void AddOrder(ref string orderBy, ref string orderDirection, IQueryable<Post> posts)
     {
         if (string.IsNullOrEmpty(orderBy)) orderBy = "CreatedAt";
-        if (string.IsNullOrEmpty(orderDirection)) orderDirection = "desc";
+        if (string.IsNullOrEmpty(orderDirection)) orderDirection = "DESC";
 
         if (orderBy.ToUpper().Equals("CreatedAt"))
         {

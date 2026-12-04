@@ -32,7 +32,7 @@ public class Reaction
         set { id = value; }
     }
 
-    public ReactionType ReactionType
+    public virtual ReactionType ReactionType
     {
         get { return reactionType; }
         set { reactionType = value; }

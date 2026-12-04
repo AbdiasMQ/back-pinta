@@ -36,7 +36,12 @@ builder.Services.AddCors(option =>
     });
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.SuppressModelStateInvalidFilter = true;
+    });
+
 
 builder.Services.AddDbContext<PintaDbContext>(options =>
 {

@@ -1,4 +1,5 @@
 using Pinta.Domain.Exceptions;
+//using domain expetion para las validaciones
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Pinta.DAL.interfaces;
@@ -7,6 +8,7 @@ using Pinta.Domain.FileSystem;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 
+using System.Text.RegularExpressions;
 
 namespace Pinta.API.Controllers;
 
@@ -19,16 +21,16 @@ public class UserController : ControllerBase
     private IWebHostEnvironment env;
     private JwtTokenGenerator generator;
 
-    public UserController(IUnitOfWork dataBase, IWebHostEnvironment env,JwtTokenGenerator generator)
+    public UserController(IUnitOfWork dataBase, IWebHostEnvironment env, JwtTokenGenerator generator)
     {
         this.dataBase = dataBase;
         this.env = env;
-        this.generator= generator;
+        this.generator = generator;
     }
 
     [HttpPost]
 
-    public async Task<IActionResult> Create([FromForm]CreateUserRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromForm] CreateUserRequest request, CancellationToken cancellationToken)
     {
         await validationUser(request, cancellationToken);
         Image? image = await generatorImage(request.file, cancellationToken);
@@ -38,7 +40,7 @@ public class UserController : ControllerBase
 
         User user = createUser(request, image);
         await saveToDatabase(user, cancellationToken);
-        
+
 
         CreateUserResponse response = new CreateUserResponse
         {
@@ -82,52 +84,75 @@ public class UserController : ControllerBase
     private async Task<Image?> generatorImage(IFormFile? file, CancellationToken cancellationToken)
     {
         if (file is null) return null;
-        
+
         await using var stream = file.OpenReadStream();
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms, cancellationToken);
         byte[]? fileData = ms.ToArray();
-        string?fileName = file.FileName;
-        
+        string? fileName = file.FileName;
+
         FileStorageService storageService = new FileStorageService(env);
         return await storageService.SaveImageAsync(fileData, fileName, cancellationToken);
     }
 
+
     private async Task validationUser(CreateUserRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        validateUsername(request.username);
+        validatePassword(request.hashedPassword, request.confirmPassword);
+        validateEmail(request.email);
 
-        if (String.IsNullOrEmpty(request.username))
-        {
-            throw new ValidationException("El nombre de usuario no puede estar vacío");
-        }
+        
+        User? existingEmail = await dataBase.UserRepository.GetUserByEmail(request.email.Trim(), cancellationToken);
 
-        if (String.IsNullOrEmpty(request.hashedPassword))
-        {
-            throw new ValidationException("La contraseña no puede estar vacía");
-        }
+        if (existingEmail != null)
+            throw new ValidationException("Este correo electrónico ya está registrado.");
 
-        if (String.IsNullOrEmpty(request.email))
-        {
-            throw new ValidationException("El correo electrónico no puede estar vacío");
-        }
-
-        User? existingUserName = await this.dataBase.UserRepository.GetUserByUsername(request.username, cancellationToken);
-
-        if (existingUserName != null)
-        {
-            throw new ValidationException("El nombre de usuario ya existe " + request.username);
-        }
-        User?  existingEmail = await this.dataBase.UserRepository.GetUserByEmail(request.email, cancellationToken);
-        if (existingEmail !=null)
-        {
-            throw new ValidationException("El Email ya esta en uso" + request.email);
-        }
-
+        if (!request.acceptPrivacy)
+            throw new ValidationException("Debés aceptar las políticas de privacidad para registrarte.");
     }
 
+    private void validateUsername(string username)
+    {
+        if (String.IsNullOrWhiteSpace(username))
+            throw new ValidationException("El nombre de usuario no puede estar vacío.");
+
+        if (username.Trim().Length < 3)
+            throw new ValidationException("El nombre de usuario debe tener al menos 3 caracteres.");
+    }
+
+    private void validatePassword(string password, string confirmPassword)
+    {
+        if (String.IsNullOrWhiteSpace(password))
+            throw new ValidationException("La contraseña no puede estar vacía.");
+
+        if (String.IsNullOrWhiteSpace(confirmPassword))
+            throw new ValidationException("Debés repetir la contraseña.");
+
+        if (password != confirmPassword)
+            throw new ValidationException("Las contraseñas no coinciden.");
+
+        string pattern = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$";
+
+        if (!Regex.IsMatch(password, pattern))
+            throw new ValidationException("La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.");
+    }
+
+    private void validateEmail(string email)
+    {
+        if (String.IsNullOrWhiteSpace(email))
+            throw new ValidationException("El correo electrónico no puede estar vacío.");
+
+        if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email.Trim()))
+            throw new ValidationException("El formato del correo electrónico no es válido.");
+    }
+
+
+
+
     [HttpPost("login")]
-    public async Task<IActionResult> Login ([FromBody] LoginRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         User user = await validateLogin(request, cancellationToken);
 
@@ -183,27 +208,27 @@ public class UserController : ControllerBase
     {
 
         string? idToken = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        
-        if(string.IsNullOrEmpty(idToken))
+
+        if (string.IsNullOrEmpty(idToken))
         {
             return Unauthorized("Token Invalido");
         }
         int userId = int.Parse(idToken);
 
         User? userDB = await this.dataBase.UserRepository.GetUserById(userId, cancellationToken);
-        if (userDB==null)
+        if (userDB == null)
         {
             return NotFound("El usuario no existe");
         }
-        if(!string.IsNullOrEmpty(request.username))
+        if (!string.IsNullOrEmpty(request.username))
         {
             userDB.Username = request.username;
         }
-        if(request.avatar != null)
+        if (request.avatar != null)
         {
             userDB.Avatar = await generatorImage(request.avatar, cancellationToken);
         }
-        if(request.banner != null)
+        if (request.banner != null)
         {
             userDB.Banner = await generatorImage(request.banner, cancellationToken);
         }
@@ -234,14 +259,15 @@ public class UserController : ControllerBase
             return BadRequest("El buscador esta vacio, escribi algo");
         }
         List<User> userSearch = await this.dataBase.UserRepository.SearchUsers(username, cancellationToken);
-        
-        if(userSearch.Count == 0)
+
+        if (userSearch.Count == 0)
         {
             return NotFound("El usuario se encontro.");
-        };
+        }
+        ;
         List<SearchUserResponse> responsList = new List<SearchUserResponse>();
 
-        foreach(User users in userSearch)
+        foreach (User users in userSearch)
         {
             SearchUserResponse userList = new SearchUserResponse
             {
@@ -258,11 +284,11 @@ public class UserController : ControllerBase
             message = "Usuarios Encontrados",
             payload = responsList
         });
-        
+
     }
     [Authorize]
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetProfile ([FromRoute] int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetProfile([FromRoute] int id, CancellationToken cancellationToken)
     {
         if (id <= 0)
         {

@@ -30,11 +30,11 @@ public class EFPostRepository : IPostRepository
     }
 
     public async Task<(List<Domain.Posts.Post>, long)> GetPosts(
-        User user, 
-        int? currentPage, 
-        int? pageSize, 
-        string? orderBy, 
-        string? orderDirection, 
+        User user,
+        int? currentPage,
+        int? pageSize,
+        string? orderBy,
+        string? orderDirection,
         string? search)
     {
         currentPage = currentPage == null ? 1 : currentPage.Value;
@@ -42,8 +42,9 @@ public class EFPostRepository : IPostRepository
         orderBy = orderBy == null ? "CreatedAt" : orderBy;
         orderDirection = orderDirection == null ? "DESC" : orderDirection;
 
-    
+
         //Listado de ids de gente que yo sigo.
+        /*
         IQueryable<int> followedIds = dbContext.Follows
             .Where(f => f.UserFollowing != null && f.UserFollowing.Id == user.Id)
             .Select(f => f.UserFollowed!.Id);
@@ -51,65 +52,45 @@ public class EFPostRepository : IPostRepository
         IQueryable<Post> posts = dbContext.Posts
             .Where(post => post.User.Id == user.Id ||
                 followedIds.Contains(post.User.Id));
+        
+        */
+        IQueryable<Post> posts = dbContext.Posts;
 
         if (!string.IsNullOrEmpty(search))
         {
             posts = posts.Where(post => post.Description.Contains(search));
         }
-
-        AddOrder(ref orderBy, ref orderDirection, posts);
-        
+        posts = AddOrder(orderBy, orderDirection, posts);
         long count = await posts.CountAsync();
         //Paginación
         posts = posts
             .Skip((currentPage.Value - 1) * pageSize.Value)
             .Take(pageSize.Value);
 
-       
+
 
         return (await posts.ToListAsync(), count);
     }
 
-    private static void AddOrder(ref string orderBy, ref string orderDirection, IQueryable<Post> posts)
+    private static IQueryable<Post> AddOrder(
+        string orderBy,
+        string orderDirection,
+        IQueryable<Post> posts)
     {
-        if (string.IsNullOrEmpty(orderBy)) orderBy = "CreatedAt";
-        if (string.IsNullOrEmpty(orderDirection)) orderDirection = "DESC";
+        if (orderBy.Equals("CreatedAt", StringComparison.OrdinalIgnoreCase))
+        {
+            return orderDirection.Equals("ASC", StringComparison.OrdinalIgnoreCase)
+                ? posts.OrderBy(post => post.CreationDate)
+                : posts.OrderByDescending(post => post.CreationDate);
+        }
 
-        if (orderBy.ToUpper().Equals("CreatedAt"))
+        if (orderBy.Equals("Description", StringComparison.OrdinalIgnoreCase))
         {
-            if (orderDirection.ToUpper().Equals("asc"))
-            {
-                posts.OrderBy(post => post.CreationDate);
-            }
-            else
-            {
-                posts.OrderByDescending(post => post.CreationDate);
-            }
+            return orderDirection.Equals("ASC", StringComparison.OrdinalIgnoreCase)
+                ? posts.OrderBy(post => post.Description)
+                : posts.OrderByDescending(post => post.Description);
         }
-        else if (orderBy.ToUpper().Equals("Description"))
-        {
-            if (orderDirection.ToUpper().Equals("asc"))
-            {
-                posts.OrderBy(post => post.Description);
-            }
-            else
-            {
-                posts.OrderByDescending(post => post.Description);
-            }
-        }
-        else
-        {
-            if (orderBy.ToUpper().Equals("asc"))
-            {
-                if (orderDirection.ToUpper().Equals("asc"))
-                {
-                    posts.OrderBy(post => post.User.Id);
-                }
-                else
-                {
-                    posts.OrderByDescending(post => post.User.Id);
-                }
-            }
-        }
+
+        return posts.OrderByDescending(post => post.CreationDate);
     }
 }

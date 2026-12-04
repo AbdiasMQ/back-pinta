@@ -108,6 +108,6 @@ public class Post
 
     public string? ImageUrl()
     {
-        return Image;
+        return File?.ImageUrl();
     }
 }

@@ -6,6 +6,8 @@
 # dotenv files
 .env
 
+# Imágenes y archivos subidos
+Pinta.API/storage/image/
 # User-specific files
 *.rsuser
 *.suo

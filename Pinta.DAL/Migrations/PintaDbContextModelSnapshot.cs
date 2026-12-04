@@ -106,6 +106,33 @@ namespace Pinta.DAL.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("Pinta.Domain.Posts.Comment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Comments");
+                });
+
             modelBuilder.Entity("Pinta.Domain.Posts.Post", b =>
                 {
                     b.Property<int>("Id")
@@ -121,16 +148,25 @@ namespace Pinta.DAL.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<long?>("FileId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Game")
                         .HasColumnType("longtext");
 
                     b.Property<string>("Image")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("UserId");
 
@@ -148,7 +184,7 @@ namespace Pinta.DAL.Migrations
                     b.Property<int>("PostId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ReactionType")
+                    b.Property<int>("ReactionTypeId")
                         .HasColumnType("int");
 
                     b.Property<int>("UserId")
@@ -158,9 +194,32 @@ namespace Pinta.DAL.Migrations
 
                     b.HasIndex("PostId");
 
+                    b.HasIndex("ReactionTypeId");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("Reactions");
+                });
+
+            modelBuilder.Entity("Pinta.Domain.Posts.ReactionType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Dislike")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Like")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReactionTypes");
                 });
 
             modelBuilder.Entity("Pinta.Domain.Security.Ban", b =>
@@ -242,13 +301,38 @@ namespace Pinta.DAL.Migrations
                     b.Navigation("Banner");
                 });
 
+            modelBuilder.Entity("Pinta.Domain.Posts.Comment", b =>
+                {
+                    b.HasOne("Pinta.Domain.Posts.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pinta.Domain.Auth.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Pinta.Domain.Posts.Post", b =>
                 {
+                    b.HasOne("Pinta.Domain.FileSystem.File", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId");
+
                     b.HasOne("Pinta.Domain.Auth.User", "User")
                         .WithMany("Posts")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("File");
 
                     b.Navigation("User");
                 });
@@ -261,6 +345,12 @@ namespace Pinta.DAL.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Pinta.Domain.Posts.ReactionType", "ReactionType")
+                        .WithMany()
+                        .HasForeignKey("ReactionTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Pinta.Domain.Auth.User", "User")
                         .WithMany("Reactions")
                         .HasForeignKey("UserId")
@@ -268,6 +358,8 @@ namespace Pinta.DAL.Migrations
                         .IsRequired();
 
                     b.Navigation("Post");
+
+                    b.Navigation("ReactionType");
 
                     b.Navigation("User");
                 });

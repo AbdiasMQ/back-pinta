@@ -193,13 +193,22 @@ public class UserController : ControllerBase
         if (user == null)
         {
             throw new InvalidCredentialsException("Usuario o contraseña incorrectos");
+        
         }
 
         if (!user.IsPassword(request.hashedPassword))
         {
-            throw new InvalidCredentialsException("Usuario o contraseña incorrectos");
+            throw new InvalidCredentialsException("El usuario o contraseña son incorrectos");
         }
-
+        
+        if (String.IsNullOrWhiteSpace(request.username))
+        {
+            throw new ValidationException("El nombre de usuario no puede estar vacío");
+        }
+        if (String.IsNullOrWhiteSpace(request.hashedPassword))
+        {
+            throw new ValidationException("La contraseña no puede estar vacío");
+        }
         return user;
     }
     [Authorize]

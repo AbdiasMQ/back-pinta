@@ -14,14 +14,17 @@ namespace Pinta.API.Controllers;
 public class PostsController : ControllerBase
 {
     private IUnitOfWork dataBase;
-    public PostsController(IUnitOfWork unitOfWork)
+    private readonly IWebHostEnvironment env;
+
+    public PostsController(IUnitOfWork unitOfWork, IWebHostEnvironment env)
     {
         this.dataBase = unitOfWork;
+        this.env = env;
     }
 
     [Authorize]
     [HttpPost]
-    public async Task<IActionResult> CreatePost([FromBody] CreatePostRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreatePost([FromForm] CreatePostRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.title))
         {
@@ -45,11 +48,15 @@ public class PostsController : ControllerBase
             throw new BusinessNotFoundException("El usuario no existe");
         }
 
+        Image? image = await generateImage(request, cancellationToken);
+
         Post post = new Post
         {
             Title = request.title,
             Description = request.body,
             CreationDate = DateTime.UtcNow,
+            Game = request.game,
+            File = image,
             User = user
         };
 
@@ -60,7 +67,10 @@ public class PostsController : ControllerBase
         {
             id = post.Id,
             title = post.Title,
-            body = post.Description
+            body = post.Description,
+            game = post.Game,
+            image = post.ImageUrl()
+
         };
 
         return Created($"/api/post/{post.Id}", new ResponseDTO<CreatePostResponse>
@@ -74,7 +84,7 @@ public class PostsController : ControllerBase
 
     [Authorize]
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> EditPost(int id,[FromBody] UpdatePostRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> EditPost(int id, [FromBody] UpdatePostRequest request, CancellationToken cancellationToken)
     {
         Post? post = await this.dataBase.PostRepository.GetById(id);
         if (post is null)
@@ -129,40 +139,44 @@ public class PostsController : ControllerBase
         return NoContent();
     }
 
-	[Authorize]
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetPosts([FromQuery] GetPostRequest request, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
 
-		User user = await this.dataBase.UserRepository.GetUserById(userId);
+        User user = await this.dataBase.UserRepository.GetUserById(userId);
 
-		(List<Domain.Posts.Post> posts, long count) = await this.dataBase.PostRepository.GetPosts(
-			user,
-			request.currentPage,
-			request.pageSize,
-			request.orderBy,
-			request.orderDirection,
-			request.search
-		);
-		
-		List<PostDTO> postDTOs = new List<PostDTO>();
-		foreach (Post post in posts)
-		{
-			postDTOs.Add(new PostDTO
-			{
-				Id = post.Id,
-				UserName = post.GetUserName(),
-				Content = post.Description,
-				UrlImage = post.ImageUrl(),
-			});
-		}
+        (List<Domain.Posts.Post> posts, long count) = await this.dataBase.PostRepository.GetPosts(
+            user,
+            request.currentPage,
+            request.pageSize,
+            request.orderBy,
+            request.orderDirection,
+            request.search
+        );
 
-		return Ok(new ResponseDTO<ListResponse<List<PostDTO>>>()
-		{
-			code = (int)HttpStatusCode.OK,
-			message = "Post obtenidos correctamente",
-			payload = new ListResponse<List<PostDTO>>
+        List<PostDTO> postDTOs = new List<PostDTO>();
+        foreach (Post post in posts)
+        {
+            postDTOs.Add(new PostDTO
+            {
+                Id = post.Id,
+                UserName = post.GetUserName(),
+                Content = post.Description,
+                UrlImage = post.ImageUrl(),
+                Title = post.Title,
+                CreationDate = post.CreationDate,
+                Game = post.Game
+
+            });
+        }
+
+        return Ok(new ResponseDTO<ListResponse<List<PostDTO>>>()
+        {
+            code = (int)HttpStatusCode.OK,
+            message = "Post obtenidos correctamente",
+            payload = new ListResponse<List<PostDTO>>
             {
                 //si tengo o no tengo 
                 totalcounts = count,
@@ -170,7 +184,27 @@ public class PostsController : ControllerBase
                 hasPreviousPage = request.currentPage > 1,
                 list = postDTOs
             },
-			success = true
-		});
+            success = true
+        });
     }
+    private async Task<Image?> generateImage(CreatePostRequest request, CancellationToken cancellationToken)
+    {
+        if (request.file is null) return null;
+
+        FileStorageService fileStorageService = new FileStorageService(this.env);
+
+        using var memoryStream = new MemoryStream();
+        await request.file.CopyToAsync(memoryStream, cancellationToken);
+
+        Image image = await fileStorageService.SaveImageAsync(
+            memoryStream.ToArray(),
+            request.file.FileName,
+            cancellationToken
+        );
+
+        await this.dataBase.FileRepository.Create(image);
+
+        return image;
+    }
+
 }

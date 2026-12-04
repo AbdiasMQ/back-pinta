@@ -10,6 +10,6 @@ public class Image : File
     
     public override string? ImageUrl()
     {
-        return "image/" + this.FileName;
+        return "/api/images/" + this.FileName;
     }
 }

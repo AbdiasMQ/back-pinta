@@ -11,5 +11,5 @@ public interface IUserRepository
     Task<User?> GetUserById(int idToken, CancellationToken cancellationToken = default);
     Task<List<User>> SearchUsers(string username, CancellationToken cancellationToken = default);
     Task<User?> GetProfile(int id, CancellationToken cancellationToken = default);
-    Task<User> GetUserById(long userId, CancellationToken cancellationToken = default);
+    Task<User?> GetUserById(long userId, CancellationToken cancellationToken = default);
 }

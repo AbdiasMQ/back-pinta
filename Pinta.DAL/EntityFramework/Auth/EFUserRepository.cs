@@ -51,8 +51,11 @@ public class EFUserRepository : IUserRepository
         return await this._context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
     }
 
-    public Task<User> GetUserById(long userId, CancellationToken cancellationToken = default)
+    public async Task<User?> GetUserById(long userId, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        return await this._context.Users.FirstOrDefaultAsync(
+            u => u.Id == userId,
+            cancellationToken
+        );
     }
 }

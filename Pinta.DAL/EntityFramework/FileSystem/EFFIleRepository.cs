@@ -25,4 +25,8 @@ public class EFFileRepository : IFileRepository
         return null;
         
     }
+    public async Task Create(Pinta.Domain.FileSystem.File file)
+    {
+        await dbContext.Files.AddAsync(file);
+    }
 }

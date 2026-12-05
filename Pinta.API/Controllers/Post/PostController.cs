@@ -162,6 +162,7 @@ public class PostsController : ControllerBase
             postDTOs.Add(new PostDTO
             {
                 Id = post.Id,
+                UserId = post.UserId,
                 UserName = post.GetUserName(),
                 Content = post.Description,
                 UrlImage = post.ImageUrl(),

@@ -10,10 +10,16 @@ public class Reaction
     private User user = null!;
     private int postId;
     private int userId;
-    private ReactionType reactionType = null!;
+    private ReactionType reactionType;
     #endregion
 
     #region Public
+    public int Id
+    {
+        get { return id; }
+        set { id = value; }
+    }
+
     public int PostId
     {
         get { return postId; }
@@ -26,13 +32,7 @@ public class Reaction
         set { userId = value; }
     }
 
-    public int Id
-    {
-        get { return id; }
-        set { id = value; }
-    }
-
-    public virtual ReactionType ReactionType
+    public ReactionType ReactionType
     {
         get { return reactionType; }
         set { reactionType = value; }

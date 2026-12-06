@@ -184,7 +184,7 @@ namespace Pinta.DAL.Migrations
                     b.Property<int>("PostId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ReactionTypeId")
+                    b.Property<int>("ReactionType")
                         .HasColumnType("int");
 
                     b.Property<int>("UserId")
@@ -194,32 +194,9 @@ namespace Pinta.DAL.Migrations
 
                     b.HasIndex("PostId");
 
-                    b.HasIndex("ReactionTypeId");
-
                     b.HasIndex("UserId");
 
                     b.ToTable("Reactions");
-                });
-
-            modelBuilder.Entity("Pinta.Domain.Posts.ReactionType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Dislike")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Like")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ReactionTypes");
                 });
 
             modelBuilder.Entity("Pinta.Domain.Security.Ban", b =>
@@ -345,12 +322,6 @@ namespace Pinta.DAL.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Pinta.Domain.Posts.ReactionType", "ReactionType")
-                        .WithMany()
-                        .HasForeignKey("ReactionTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Pinta.Domain.Auth.User", "User")
                         .WithMany("Reactions")
                         .HasForeignKey("UserId")
@@ -358,8 +329,6 @@ namespace Pinta.DAL.Migrations
                         .IsRequired();
 
                     b.Navigation("Post");
-
-                    b.Navigation("ReactionType");
 
                     b.Navigation("User");
                 });

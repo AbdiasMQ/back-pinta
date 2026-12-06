@@ -32,7 +32,6 @@ public class PintaDbContext(DbContextOptions<PintaDbContext> options)
 
     public DbSet<Pinta.Domain.Posts.Comment> Comments => Set<Pinta.Domain.Posts.Comment>();
 
-    public DbSet<Pinta.Domain.Posts.ReactionType> ReactionTypes => Set<Pinta.Domain.Posts.ReactionType>();
     
     
 }

@@ -18,6 +18,5 @@ public interface IUnitOfWork : IDisposable
     IBanRepository BanRepository { get; }
     IFollowRepository FollowRepository { get; }
     ICommentRepository CommentRepository { get; }
-    IReactionTypeRepository ReactionTypeRepository { get; }
     
 }

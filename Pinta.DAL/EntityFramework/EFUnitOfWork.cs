@@ -119,28 +119,6 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
         }
     }
     
-    private IReactionTypeRepository? reactionTypeRepository;
-    public IReactionTypeRepository ReactionTypeRepository
-    {
-        get
-        {
-            if(this.reactionTypeRepository is null)
-            {
-                this.reactionTypeRepository = new EFReactionTypeRepository(_context);
-            }
-            return this.reactionTypeRepository;
-        }
-    }
-
-
-
-
-
-
-
-
-
-
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

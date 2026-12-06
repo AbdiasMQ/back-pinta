@@ -143,10 +143,14 @@ public class PostsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetPosts([FromQuery] GetPostRequest request, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
+        long userId = User.GetUserId();
 
-        User user = await this.dataBase.UserRepository.GetUserById(userId);
+        User? user = await this.dataBase.UserRepository.GetUserById((int)userId);
 
+        if (user is null)
+        {
+            throw new BusinessNotFoundException("El usuario no existe");
+        }
         (List<Domain.Posts.Post> posts, long count) = await this.dataBase.PostRepository.GetPosts(
             user,
             request.currentPage,

@@ -107,13 +107,9 @@ public class User : Person
         return false;
     }
 
-    public string? GetAvatar()
+   public string? GetAvatar()
     {
-        if (this.Avatar != null)
-        {
-            return "image/" + this.Avatar.Id;
-        }
-        return null;
+        return Avatar?.ImageUrl();
     }
 
     public string? GetBanner()

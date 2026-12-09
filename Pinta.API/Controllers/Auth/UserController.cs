@@ -35,12 +35,8 @@ public class UserController : ControllerBase
         await validationUser(request, cancellationToken);
         Image? image = await generatorImage(request.file, cancellationToken);
 
-        //Agregar validacion usando renex
-        //8 caracteres, al menos una letra mayúscula, una letra minúscula, un número y un carácter especial
-
         User user = createUser(request, image);
         await saveToDatabase(user, cancellationToken);
-
 
         CreateUserResponse response = new CreateUserResponse
         {
@@ -89,17 +85,25 @@ public class UserController : ControllerBase
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms, cancellationToken);
         byte[]? fileData = ms.ToArray();
-        string? fileName = file.FileName;
+        string? fileName = file.FileName; //le pasamos al nombre del archivo 
 
         FileStorageService storageService = new FileStorageService(env);
         return await storageService.SaveImageAsync(fileData, fileName, cancellationToken);
+    
     }
 
 
     private async Task validationUser(CreateUserRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        validateAll(
+            request.username,
+            request.email,
+            request.hashedPassword,
+            request.confirmPassword
+        );
         validateUsername(request.username);
+        validateEmail(request.email);
         validatePassword(request.hashedPassword, request.confirmPassword);
         validateEmail(request.email);
 
@@ -109,9 +113,28 @@ public class UserController : ControllerBase
         if (existingEmail != null)
             throw new ValidationException("Este correo electrónico ya está registrado.");
 
+        if (request.file == null || request.file.Length == 0)
+            throw new ValidationException("Debés seleccionar una foto de perfil.");
         if (!request.acceptPrivacy)
             throw new ValidationException("Debés aceptar las políticas de privacidad para registrarte.");
     }
+
+  private void validateAll(
+    string username,
+    string email,
+    string password,
+    string repeatPassword)
+{
+    if (
+        String.IsNullOrWhiteSpace(username) &&
+        String.IsNullOrWhiteSpace(email) &&
+        String.IsNullOrWhiteSpace(password) &&
+        String.IsNullOrWhiteSpace(repeatPassword)
+    )
+    {
+        throw new ValidationException("Debe completar todos los campos.");
+    }
+}
 
     private void validateUsername(string username)
     {
@@ -179,28 +202,6 @@ public class UserController : ControllerBase
     private async Task<User> validateLogin(LoginRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        if (String.IsNullOrEmpty(request.username))
-        {
-            throw new ValidationException("El nombre de usuario no puede estar vacío");
-        }
-        if (String.IsNullOrEmpty(request.hashedPassword))
-        {
-            throw new ValidationException("La contraseña no puede estar vacía");
-        }
-
-        User? user = await this.dataBase.UserRepository.GetUserByUsername(request.username, cancellationToken);
-        if (user == null)
-        {
-            throw new InvalidCredentialsException("Usuario o contraseña incorrectos");
-        
-        }
-
-        if (!user.IsPassword(request.hashedPassword))
-        {
-            throw new InvalidCredentialsException("El usuario o contraseña son incorrectos");
-        }
-        
         if (String.IsNullOrWhiteSpace(request.username))
         {
             throw new ValidationException("El nombre de usuario no puede estar vacío");
@@ -209,6 +210,16 @@ public class UserController : ControllerBase
         {
             throw new ValidationException("La contraseña no puede estar vacío");
         }
+        User? user = await this.dataBase.UserRepository.GetUserByUsername(request.username, cancellationToken);
+        if (user == null)
+        {
+            throw new InvalidCredentialsException("Usuario o contraseña incorrectos");
+        }
+        if (user.IsBanned)
+        {
+            throw new ValidationException("Tu cuenta se encuentra baneada. No podés iniciar sesión.");
+        }
+       
         return user;
     }
     [Authorize]

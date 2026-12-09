@@ -56,9 +56,14 @@ public class EFPostRepository : IPostRepository
         */
         IQueryable<Post> posts = dbContext.Posts;
 
-        if (!string.IsNullOrEmpty(search))
+        if (!string.IsNullOrWhiteSpace(search))
         {
-            posts = posts.Where(post => post.Description.Contains(search));
+            string searchLower = search.ToLower();
+
+            posts = posts.Where(post =>
+                post.Title.ToLower().Contains(searchLower) ||
+                post.Description.ToLower().Contains(searchLower)
+            );
         }
         posts = AddOrder(orderBy, orderDirection, posts);
         long count = await posts.CountAsync();

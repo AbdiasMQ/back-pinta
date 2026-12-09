@@ -26,62 +26,58 @@ public class PostsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreatePost([FromForm] CreatePostRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.title))
-        {
-            throw new ValidationException("El título del post no puede estar vacío");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.body))
-        {
-            throw new ValidationException("El contenido del post no puede estar vacío");
-        }
+        await validationPost(request, cancellationToken);
 
         long userId = User.GetUserId();
-        if (userId <= 0 || userId > int.MaxValue)
-        {
-            throw new InvalidCredentialsException("El usuario del token no es válido");
-        }
 
         User? user = await this.dataBase.UserRepository.GetUserById((int)userId);
-        if (user is null)
-        {
-            throw new BusinessNotFoundException("El usuario no existe");
-        }
 
         Image? image = await generateImage(request, cancellationToken);
 
-        Post post = new Post
+        Post post = BuildPost(request, user!, image);
+        await saveToDatabase(post, cancellationToken);
+       
+        CreatePostResponse response = BuildPostResponse(post);
+       //si salio todo bien devuelve el codigo 200 mas el payload que tiene responde y reponse nos devuelve los datos del post
+       return Ok(new ResponseDTO<CreatePostResponse>
+        {
+            success = true,
+            message = "Post creado exitosamente",
+            code = (int)HttpStatusCode.OK,
+            payload = response
+        });
+    }
+    private async Task saveToDatabase(Post post, CancellationToken cancellationToken)
+    {
+        await this.dataBase.PostRepository.Create(post);
+        await this.dataBase.SaveChangesAsync(cancellationToken);
+
+    }
+    private Post BuildPost(CreatePostRequest request, User user, Image? image)
+    {
+        return new Post
         {
             Title = request.title,
             Description = request.body,
-            CreationDate = DateTime.UtcNow,
+            CreationDate = DateTime.Now,
             Game = request.game,
             File = image,
             User = user
         };
+    }
 
-        await this.dataBase.PostRepository.Create(post);
-        await this.dataBase.SaveChangesAsync(cancellationToken);
-
-        CreatePostResponse response = new CreatePostResponse
+    private CreatePostResponse BuildPostResponse(Post post)
+    {
+        return new CreatePostResponse
         {
             id = post.Id,
             title = post.Title,
             body = post.Description,
             game = post.Game,
             image = post.ImageUrl()
-
         };
-
-        return Created($"/api/post/{post.Id}", new ResponseDTO<CreatePostResponse>
-        {
-            code = (int)HttpStatusCode.Created,
-            message = "Post creado correctamente",
-            payload = response,
-            success = true
-        });
     }
-
+   
     [Authorize]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> EditPost(int id, [FromBody] UpdatePostRequest request, CancellationToken cancellationToken)
@@ -144,7 +140,6 @@ public class PostsController : ControllerBase
     public async Task<IActionResult> GetPosts([FromQuery] GetPostRequest request, CancellationToken cancellationToken)
     {
         long userId = User.GetUserId();
-
         User? user = await this.dataBase.UserRepository.GetUserById((int)userId);
 
         if (user is null)
@@ -163,17 +158,26 @@ public class PostsController : ControllerBase
         List<PostDTO> postDTOs = new List<PostDTO>();
         foreach (Post post in posts)
         {
+            Reaction? reaction = await dataBase.ReactionRepository
+                .GetByUserAndPost((int)userId, (int)post.Id);
+
+            var counts = await dataBase.ReactionRepository
+                .GetCountsByPost(post.Id);
+
             postDTOs.Add(new PostDTO
             {
                 Id = post.Id,
                 UserId = post.UserId,
                 UserName = post.GetUserName(),
+                UserAvatar = post.User?.GetAvatar(),
                 Content = post.Description,
                 UrlImage = post.ImageUrl(),
                 Title = post.Title,
                 CreationDate = post.CreationDate,
-                Game = post.Game
-
+                Game = post.Game,
+                ReactionType = reaction?.ReactionType,
+                Likes = counts.likes,
+                Dislikes = counts.dislikes
             });
         }
 
@@ -211,5 +215,44 @@ public class PostsController : ControllerBase
 
         return image;
     }
+    
+    private async Task validationPost(CreatePostRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
 
+        validateTitle(request.title);
+        validateBody(request.body);
+        validateGame(request.game);
+
+        long userId = User.GetUserId();
+        validateUserId(userId);
+
+        User? user = await dataBase.UserRepository.GetUserById((int)userId, cancellationToken);
+
+        if (user is null)
+            throw new BusinessNotFoundException("El usuario no existe");
+    }
+    private void validateGame(string game)
+    {
+        if (String.IsNullOrWhiteSpace(game))
+            throw new ValidationException("El nombre del juego no puede estar vacío");
+    }
+
+    private void validateTitle(string title)
+    {
+        if (String.IsNullOrWhiteSpace(title))
+            throw new ValidationException("El título no puede estar vacío");
+    }
+
+    private void validateBody(string body)
+    {
+        if (String.IsNullOrWhiteSpace(body))
+            throw new ValidationException("La descripción no puede estar vacía");
+    }
+
+    private void validateUserId(long userId)
+    {
+        if (userId <= 0 || userId > int.MaxValue)
+            throw new InvalidCredentialsException("El usuario del token no es válido");
+    }
 }

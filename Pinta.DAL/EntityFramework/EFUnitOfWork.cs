@@ -21,8 +21,10 @@ public class EFUnitOfWork (PintaDbContext context) : IUnitOfWork
     {
         get
         {
+            //comprobamos si eciste el repostirio
             if(this.userRepository == null)
             {
+                //creamos una instancia de EFuserrepostio y le pasamos el contexto para poder trabajr con la base de datos
                 this.userRepository = new EFUserRepository(_context);
             }
             return this.userRepository;

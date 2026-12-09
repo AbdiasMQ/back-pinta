@@ -11,7 +11,7 @@ public class Post
     private string description = string.Empty;
     private DateTime creationDate;
     private string? image;
-    private string? game;
+    private string game = string.Empty;
     private User user = null!;
     private int userId;
     private ICollection<Reaction> reactions = new List<Reaction>();
@@ -51,7 +51,7 @@ public class Post
         set { image = value; }
     }
 
-    public string? Game
+    public string Game
     {
         get { return game; }
         set { game = value; }
